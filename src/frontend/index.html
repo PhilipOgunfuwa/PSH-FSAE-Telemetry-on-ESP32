@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>F1 Telemetry</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0e13;
+      --panel: #131923;
+      --panel-light: #192231;
+      --border: #273244;
+      --text: #edf2f8;
+      --muted: #8d9bad;
+      --red: #ff4056;
+      --cyan: #42d9e8;
+      --amber: #ffbd59;
+      --green: #53d69a;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.5 system-ui, sans-serif;
+    }
+    button { font: inherit; }
+    .app { min-height: 100vh; }
+    header {
+      height: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 5vw;
+      border-bottom: 1px solid var(--border);
+      background: #0e1219;
+    }
+    .brand { font-weight: 800; letter-spacing: .08em; }
+    .brand span { color: var(--red); }
+    .status { color: var(--muted); font-size: 13px; }
+    .dot {
+      display: inline-block;
+      width: 8px; height: 8px;
+      margin-right: 8px;
+      border-radius: 50%;
+      background: var(--amber);
+    }
+    .dot.online { background: var(--green); }
+    .layout {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      min-height: calc(100vh - 72px);
+    }
+    nav {
+      padding: 28px 16px;
+      border-right: 1px solid var(--border);
+    }
+    .nav-label {
+      margin: 0 12px 12px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+    }
+    .nav-link {
+      display: block;
+      width: 100%;
+      margin: 4px 0;
+      padding: 11px 12px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      text-align: left;
+      cursor: pointer;
+    }
+    .nav-link:hover, .nav-link.active {
+      background: var(--panel-light);
+      color: var(--text);
+    }
+    main { width: 100%; max-width: 1200px; padding: 36px 5vw; }
+    .page { display: none; }
+    .page.active { display: block; }
+    .eyebrow {
+      color: var(--red);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+    h1 { margin: 4px 0 6px; font-size: clamp(26px, 4vw, 38px); }
+    .subtitle { margin: 0 0 28px; color: var(--muted); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .card {
+      padding: 22px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--panel);
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .icon {
+      display: grid;
+      width: 34px; height: 34px;
+      place-items: center;
+      border-radius: 9px;
+      background: var(--panel-light);
+      color: var(--cyan);
+      font-weight: 800;
+    }
+    .value {
+      margin: 20px 0 2px;
+      font-size: clamp(32px, 5vw, 48px);
+      font-weight: 750;
+      letter-spacing: -.04em;
+    }
+    .unit { color: var(--muted); font-size: 14px; font-weight: 500; }
+    .note { color: var(--muted); font-size: 12px; }
+    .detail-card { max-width: 760px; }
+    .detail-card .value { font-size: clamp(52px, 10vw, 84px); }
+    .bar {
+      height: 8px;
+      margin: 22px 0 8px;
+      overflow: hidden;
+      border-radius: 99px;
+      background: var(--panel-light);
+    }
+    .bar > span {
+      display: block;
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--red);
+      transition: width .4s ease;
+    }
+    .scale {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .quick-links { margin-top: 22px; display: flex; gap: 10px; flex-wrap: wrap; }
+    .quick-links button {
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--panel);
+      color: var(--text);
+      cursor: pointer;
+    }
+    footer { margin-top: 32px; color: var(--muted); font-size: 12px; }
+
+    @media (max-width: 720px) {
+      .layout { grid-template-columns: 1fr; }
+      nav {
+        display: flex;
+        gap: 4px;
+        padding: 10px 4vw;
+        overflow-x: auto;
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+      }
+      .nav-label { display: none; }
+      .nav-link { width: auto; white-space: nowrap; }
+      main { padding: 28px 4vw; }
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand"><span>●</span> PITWALL <span>TELEMETRY</span></div>
+      <div class="status"><i class="dot" id="statusDot"></i><span id="statusText">Demo data</span></div>
+    </header>
+
+    <div class="layout">
+      <nav aria-label="Telemetry pages">
+        <p class="nav-label">Telemetry</p>
+        <button class="nav-link active" data-page="overview">Overview</button>
+        <button class="nav-link" data-page="rpm">RPM</button>
+        <button class="nav-link" data-page="speed">Speed</button>
+        <button class="nav-link" data-page="temperature">Temperature</button>
+      </nav>
+
+      <main>
+        <section class="page active" id="overview">
+          <div class="eyebrow">Live vehicle data</div>
+          <h1>Race overview</h1>
+          <p class="subtitle">Current readings from the car.</p>
+          <div class="grid">
+            <article class="card">
+              <div class="card-top"><span>Engine RPM</span><span class="icon">R</span></div>
+              <div class="value"><span id="rpmValue">—</span> <span class="unit">rpm</span></div>
+              <div class="note">Engine speed</div>
+            </article>
+            <article class="card">
+              <div class="card-top"><span>Vehicle speed</span><span class="icon">S</span></div>
+              <div class="value"><span id="speedKmhValue">—</span> <span class="unit">km/h</span></div>
+              <div class="note"><span id="speedMphValue">—</span> mph</div>
+            </article>
+            <article class="card">
+              <div class="card-top"><span>Temperature</span><span class="icon">T</span></div>
+              <div class="value"><span id="tempValue">—</span> <span class="unit">°C</span></div>
+              <div class="note">Sensor reading</div>
+            </article>
+          </div>
+          <div class="quick-links">
+            <button data-go="rpm">RPM details →</button>
+            <button data-go="speed">Speed details →</button>
+            <button data-go="temperature">Temperature details →</button>
+          </div>
+        </section>
+
+        <section class="page" id="rpm">
+          <div class="eyebrow">Powertrain</div>
+          <h1>Engine RPM</h1>
+          <p class="subtitle">Live engine speed.</p>
+          <article class="card detail-card">
+            <div class="card-top"><span>Current RPM</span><span class="icon">R</span></div>
+            <div class="value"><span id="rpmDetail">—</span> <span class="unit">rpm</span></div>
+            <div class="bar"><span id="rpmBar"></span></div>
+            <div class="scale"><span>0</span><span id="rpmMaxLabel">15,000 rpm</span></div>
+          </article>
+        </section>
+
+        <section class="page" id="speed">
+          <div class="eyebrow">Vehicle dynamics</div>
+          <h1>Speed</h1>
+          <p class="subtitle">Readings shown in both units.</p>
+          <article class="card detail-card">
+            <div class="card-top"><span>Current speed</span><span class="icon">S</span></div>
+            <div class="value"><span id="speedDetailKmh">—</span> <span class="unit">km/h</span></div>
+            <div class="note"><span id="speedDetailMph">—</span> mph</div>
+          </article>
+        </section>
+
+        <section class="page" id="temperature">
+          <div class="eyebrow">Vehicle systems</div>
+          <h1>Temperature</h1>
+          <p class="subtitle">Live sensor temperature.</p>
+          <article class="card detail-card">
+            <div class="card-top"><span>Current temperature</span><span class="icon">T</span></div>
+            <div class="value"><span id="tempDetail">—</span> <span class="unit">°C</span></div>
+            <div class="note">Connect this reading to the sensor you choose.</div>
+          </article>
+        </section>
+
+        <footer id="updatedAt">Waiting for telemetry…</footer>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    // Replace with your ESP32's address if the page is hosted elsewhere.
+    const API_URL = "/api/telemetry";
+    const MAX_RPM = 15000;
+
+    const demo = { rpm: 10850, speedKmh: 287, temperatureC: 92 };
+    let usingDemo = true;
+
+    function showPage(name) {
+      document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === name));
+      document.querySelectorAll(".nav-link").forEach(b => b.classList.toggle("active", b.dataset.page === name));
+    }
+
+    document.querySelectorAll("[data-page]").forEach(b =>
+      b.addEventListener("click", () => showPage(b.dataset.page))
+    );
+    document.querySelectorAll("[data-go]").forEach(b =>
+      b.addEventListener("click", () => showPage(b.dataset.go))
+    );
+
+    function render(data) {
+      const rpm = Number(data.rpm);
+      const kmh = Number(data.speedKmh);
+      const temp = Number(data.temperatureC);
+      if (![rpm, kmh, temp].every(Number.isFinite)) throw new Error("Invalid telemetry data");
+
+      const mph = kmh * 0.621371;
+      document.querySelector("#rpmValue").textContent = Math.round(rpm).toLocaleString();
+      document.querySelector("#rpmDetail").textContent = Math.round(rpm).toLocaleString();
+      document.querySelector("#speedKmhValue").textContent = kmh.toFixed(1);
+      document.querySelector("#speedMphValue").textContent = mph.toFixed(1);
+      document.querySelector("#speedDetailKmh").textContent = kmh.toFixed(1);
+      document.querySelector("#speedDetailMph").textContent = mph.toFixed(1);
+      document.querySelector("#tempValue").textContent = temp.toFixed(1);
+      document.querySelector("#tempDetail").textContent = temp.toFixed(1);
+
+      document.querySelector("#rpmBar").style.width =
+        `${Math.max(0, Math.min(100, rpm / MAX_RPM * 100))}%`;
+
+      document.querySelector("#statusDot").classList.toggle("online", !usingDemo);
+      document.querySelector("#statusText").textContent = usingDemo ? "Demo data" : "Connected";
+      document.querySelector("#updatedAt").textContent =
+        `Last update: ${new Date().toLocaleTimeString()}`;
+    }
+
+    async function updateTelemetry() {
+      try {
+        const response = await fetch(API_URL, { cache: "no-store" });
+        if (!response.ok) throw new Error("API unavailable");
+        const data = await response.json();
+        usingDemo = false;
+        render(data);
+      } catch {
+        // Keep the page usable while the ESP32 API is not ready.
+        usingDemo = true;
+        render(demo);
+      }
+    }
+
+    updateTelemetry();
+    setInterval(updateTelemetry, 500);
+  </script>
+</body>
+</html>
